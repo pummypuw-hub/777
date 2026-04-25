@@ -275,6 +275,7 @@
         let score = 0;
         let mouseX = CANVAS_WIDTH / 2;
         let mouseY = CANVAS_HEIGHT - 100;
+        let isPaused = false;
 
         const teeth = [];
         const bacteria = [];
@@ -580,6 +581,7 @@
 
             particles.length = 0;
             gameState = 'playing';
+            isPaused = false;
             overlay.classList.remove('show');
             startScreen.classList.add('hidden');
             pauseBtn.textContent = '暂停';
@@ -697,10 +699,27 @@
             if (gameState === 'playing') {
                 toothbrush.draw();
             }
+            
+            if (isPaused && gameState === 'playing') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 60px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('⏸ 游戏暂停', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+                
+                ctx.font = 'bold 24px Arial';
+                ctx.fillStyle = '#ffd93d';
+                ctx.fillText('点击「继续」按钮继续游戏', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 60);
+            }
         }
 
         function gameLoop() {
-            update();
+            if (gameState === 'playing' && !isPaused) {
+                update();
+            }
             draw();
             requestAnimationFrame(gameLoop);
         }
@@ -725,11 +744,12 @@
 
         pauseBtn.addEventListener('click', () => {
             if (gameState === 'playing') {
-                gameState = 'paused';
-                pauseBtn.textContent = '继续';
-            } else if (gameState === 'paused') {
-                gameState = 'playing';
-                pauseBtn.textContent = '暂停';
+                isPaused = !isPaused;
+                if (isPaused) {
+                    pauseBtn.textContent = '继续';
+                } else {
+                    pauseBtn.textContent = '暂停';
+                }
             }
         });
 
