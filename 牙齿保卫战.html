@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>牙齿保卫战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #a8e6cf 0%, #dcedc1 50%, #ffd3a5 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        #gameContainer {
+            position: relative;
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+            cursor: none;
+        }
+
+        #uiLayer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            pointer-events: none;
+        }
+
+        #scoreDisplay {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 28px;
+            font-weight: bold;
+            color: #ff6b6b;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+            background: rgba(255, 255, 255, 0.8);
+            padding: 8px 20px;
+            border-radius: 25px;
+            border: 3px solid #ff8787;
+        }
+
+        #buttonContainer {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .gameBtn {
+            padding: 10px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .gameBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .gameBtn:active {
+            transform: translateY(0);
+        }
+
+        #pauseBtn {
+            background: linear-gradient(135deg, #ffd93d, #ffbe0b);
+            color: #5c4033;
+        }
+
+        #endBtn {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+            color: white;
+        }
+
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+        }
+
+        #overlay.show {
+            display: flex;
+        }
+
+        .overlayContent {
+            background: linear-gradient(135deg, #fff, #f8f9fa);
+            padding: 40px 60px;
+            border-radius: 30px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            border: 5px solid #a8e6cf;
+        }
+
+        .overlayTitle {
+            font-size: 42px;
+            font-weight: bold;
+            color: #ff6b6b;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .finalScore {
+            font-size: 32px;
+            color: #4ecdc4;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+
+        .restartBtn {
+            padding: 15px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+            color: white;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .restartBtn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #a8e6cf 0%, #dcedc1 50%, #ffd3a5 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+        }
+
+        #startScreen.hidden {
+            display: none;
+        }
+
+        .startContent {
+            text-align: center;
+        }
+
+        .gameTitle {
+            font-size: 60px;
+            font-weight: bold;
+            color: #ff6b6b;
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .gameInstructions {
+            font-size: 18px;
+            color: #5c4033;
+            margin-bottom: 40px;
+            line-height: 1.8;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 20px 30px;
+            border-radius: 20px;
+        }
+
+        .startBtn {
+            padding: 20px 50px;
+            font-size: 24px;
+            font-weight: bold;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+            color: white;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .startBtn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .toothEmoji {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="uiLayer">
+            <div id="scoreDisplay">分数: <span id="score">0</span></div>
+            <div id="buttonContainer">
+                <button id="pauseBtn" class="gameBtn">暂停</button>
+                <button id="endBtn" class="gameBtn">结束游戏</button>
+            </div>
+        </div>
+
+        <div id="startScreen">
+            <div class="startContent">
+                <div class="toothEmoji">🦷</div>
+                <h1 class="gameTitle">牙齿保卫战</h1>
+                <div class="gameInstructions">
+                    <p>🖱️ 移动鼠标控制牙刷</p>
+                    <p>🦠 消灭细菌保护牙齿</p>
+                    <p>⭐ 每消灭一个细菌得10分</p>
+                    <p>⚠️ 牙齿被细菌碰到就会消失</p>
+                    <p>🦷 4颗牙齿全消失或细菌全灭游戏结束</p>
+                </div>
+                <button id="startBtn" class="startBtn">开始游戏</button>
+            </div>
+        </div>
+
+        <div id="overlay">
+            <div class="overlayContent">
+                <h2 class="overlayTitle" id="overlayTitle">游戏结束</h2>
+                <div class="finalScore" id="finalScoreDisplay">最终分数: 0</div>
+                <button id="restartBtn" class="restartBtn">重新开始</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const overlay = document.getElementById('overlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const finalScoreDisplay = document.getElementById('finalScoreDisplay');
+        const startScreen = document.getElementById('startScreen');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const endBtn = document.getElementById('endBtn');
+        const restartBtn = document.getElementById('restartBtn');
+
+        const CANVAS_WIDTH = 800;
+        const CANVAS_HEIGHT = 600;
+        canvas.width = CANVAS_WIDTH;
+        canvas.height = CANVAS_HEIGHT;
+
+        let gameState = 'start';
+        let score = 0;
+        let mouseX = CANVAS_WIDTH / 2;
+        let mouseY = CANVAS_HEIGHT - 100;
+
+        const teeth = [];
+        const bacteria = [];
+        const particles = [];
+
+        const TOOTH_COUNT = 4;
+        const BACTERIA_COUNT = 20;
+        const TOOTH_SIZE = 60;
+        const BACTERIA_SIZE = 35;
+        const TOOTHBRUSH_WIDTH = 80;
+        const TOOTHBRUSH_HEIGHT = 30;
+
+        const colors = {
+            background: '#e8f5e9',
+            tooth: '#ffffff',
+            toothShadow: '#e0e0e0',
+            toothBorder: '#90a4ae',
+            bacteria: ['#ff6b6b', '#ff8787', '#ffa8a8', '#ffc9c9', '#4ecdc4', '#45b7aa', '#ffd93d'],
+            toothbrush: ['#4ecdc4', '#44a08d'],
+            toothbrushHandle: '#ffd93d',
+            particle: ['#ff6b6b', '#4ecdc4', '#ffd93d', '#a8e6cf']
+        };
+
+        class Tooth {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = TOOTH_SIZE;
+                this.alive = true;
+                this.shakeTime = 0;
+                this.shakeIntensity = 0;
+            }
+
+            shake() {
+                this.shakeTime = 20;
+                this.shakeIntensity = 5;
+            }
+
+            update() {
+                if (this.shakeTime > 0) {
+                    this.shakeTime--;
+                    if (this.shakeTime === 0) {
+                        this.shakeIntensity = 0;
+                    }
+                }
+            }
+
+            draw() {
+                if (!this.alive) return;
+
+                ctx.save();
+                
+                let drawX = this.x;
+                let drawY = this.y;
+                
+                if (this.shakeTime > 0) {
+                    drawX += (Math.random() - 0.5) * this.shakeIntensity;
+                    drawY += (Math.random() - 0.5) * this.shakeIntensity;
+                }
+
+                ctx.beginPath();
+                ctx.ellipse(drawX, drawY - 5, this.size / 2, this.size / 2.5, 0, 0, Math.PI * 2);
+                ctx.fillStyle = colors.toothShadow;
+                ctx.fill();
+                ctx.strokeStyle = colors.toothBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.ellipse(drawX, drawY, this.size / 2.1, this.size / 2.6, 0, 0, Math.PI * 2);
+                ctx.fillStyle = colors.tooth;
+                ctx.fill();
+                ctx.strokeStyle = colors.toothBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.beginPath();
+                ctx.ellipse(drawX - 10, drawY - 8, 10, 6, -0.3, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = colors.toothBorder;
+                ctx.lineWidth = 2;
+                for (let i = -1; i <= 1; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(drawX + i * 15, drawY + this.size / 3);
+                    ctx.lineTo(drawX + i * 15, drawY + this.size / 2.5);
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        class Bacterium {
+            constructor() {
+                this.x = Math.random() * (CANVAS_WIDTH - BACTERIA_SIZE) + BACTERIA_SIZE / 2;
+                this.y = CANVAS_HEIGHT + Math.random() * 200;
+                this.size = BACTERIA_SIZE;
+                this.color = colors.bacteria[Math.floor(Math.random() * colors.bacteria.length)];
+                this.speed = 0.5 + Math.random() * 1.5;
+                this.wobble = Math.random() * Math.PI * 2;
+                this.wobbleSpeed = 0.05 + Math.random() * 0.05;
+                this.alive = true;
+                this.eyeOffset = Math.random() * Math.PI;
+            }
+
+            update() {
+                if (!this.alive) return;
+
+                this.y -= this.speed;
+                this.wobble += this.wobbleSpeed;
+                this.x += Math.sin(this.wobble) * 1.5;
+                this.eyeOffset += 0.02;
+
+                if (this.x < this.size / 2) this.x = this.size / 2;
+                if (this.x > CANVAS_WIDTH - this.size / 2) this.x = CANVAS_WIDTH - this.size / 2;
+            }
+
+            draw() {
+                if (!this.alive) return;
+
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                ctx.beginPath();
+                ctx.ellipse(0, 0, this.size / 2, this.size / 2.3, 0, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.ellipse(-3, -5, this.size / 4, this.size / 5, 0.3, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.fill();
+
+                const eyeY = -3 + Math.sin(this.eyeOffset) * 2;
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.ellipse(-8, eyeY, 6, 7, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(8, eyeY, 6, 7, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#333';
+                const pupilOffset = Math.sin(this.eyeOffset * 2) * 2;
+                ctx.beginPath();
+                ctx.arc(-8 + pupilOffset, eyeY, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(8 + pupilOffset, eyeY, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 2;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.arc(0, 5, 8, 0.2, Math.PI - 0.2);
+                ctx.stroke();
+
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 3;
+                const tentacleTime = this.wobble * 2;
+                
+                ctx.beginPath();
+                ctx.moveTo(-12, -15);
+                ctx.quadraticCurveTo(-20, -25 + Math.sin(tentacleTime) * 3, -18, -30);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(12, -15);
+                ctx.quadraticCurveTo(20, -25 + Math.cos(tentacleTime) * 3, 18, -30);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            checkCollisionWithToothbrush(toothbrush) {
+                const dx = this.x - toothbrush.x;
+                const dy = this.y - toothbrush.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                return distance < (this.size / 2 + TOOTHBRUSH_WIDTH / 2);
+            }
+
+            checkCollisionWithTooth(tooth) {
+                if (!tooth.alive) return false;
+                const dx = this.x - tooth.x;
+                const dy = this.y - tooth.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                return distance < (this.size / 2 + tooth.size / 2);
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.size = 3 + Math.random() * 5;
+                this.color = color;
+                this.speedX = (Math.random() - 0.5) * 8;
+                this.speedY = (Math.random() - 0.5) * 8;
+                this.life = 30;
+                this.maxLife = 30;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.speedY += 0.2;
+                this.life--;
+            }
+
+            draw() {
+                const alpha = this.life / this.maxLife;
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size * alpha, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        const toothbrush = {
+            x: CANVAS_WIDTH / 2,
+            y: CANVAS_HEIGHT - 100,
+            
+            update() {
+                this.x += (mouseX - this.x) * 0.15;
+                this.y += (mouseY - this.y) * 0.15;
+                
+                if (this.x < TOOTHBRUSH_WIDTH / 2) this.x = TOOTHBRUSH_WIDTH / 2;
+                if (this.x > CANVAS_WIDTH - TOOTHBRUSH_WIDTH / 2) this.x = CANVAS_WIDTH - TOOTHBRUSH_WIDTH / 2;
+                if (this.y < 100) this.y = 100;
+                if (this.y > CANVAS_HEIGHT - 50) this.y = CANVAS_HEIGHT - 50;
+            },
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                ctx.fillStyle = colors.toothbrushHandle;
+                ctx.beginPath();
+                ctx.roundRect(-12, -5, 24, 80, 10);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.1)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.beginPath();
+                ctx.roundRect(-8, 0, 6, 70, 3);
+                ctx.fill();
+
+                const gradient = ctx.createLinearGradient(-TOOTHBRUSH_WIDTH/2, 0, TOOTHBRUSH_WIDTH/2, 0);
+                gradient.addColorStop(0, colors.toothbrush[1]);
+                gradient.addColorStop(0.5, colors.toothbrush[0]);
+                gradient.addColorStop(1, colors.toothbrush[1]);
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.roundRect(-TOOTHBRUSH_WIDTH/2, -TOOTHBRUSH_HEIGHT/2 - 20, TOOTHBRUSH_WIDTH, TOOTHBRUSH_HEIGHT, 8);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                for (let row = 0; row < 3; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const startX = -TOOTHBRUSH_WIDTH/2 + 15 + col * 8;
+                        const startY = -TOOTHBRUSH_HEIGHT/2 - 20 + 8 + row * 8;
+                        ctx.beginPath();
+                        ctx.moveTo(startX, startY);
+                        ctx.lineTo(startX, startY - 8 - Math.random() * 3);
+                        ctx.stroke();
+                    }
+                }
+
+                ctx.restore();
+            }
+        };
+
+        function initGame() {
+            score = 0;
+            scoreElement.textContent = score;
+            
+            teeth.length = 0;
+            const toothSpacing = CANVAS_WIDTH / (TOOTH_COUNT + 1);
+            for (let i = 0; i < TOOTH_COUNT; i++) {
+                teeth.push(new Tooth(toothSpacing * (i + 1), 80));
+            }
+
+            bacteria.length = 0;
+            for (let i = 0; i < BACTERIA_COUNT; i++) {
+                bacteria.push(new Bacterium());
+            }
+
+            particles.length = 0;
+            gameState = 'playing';
+            overlay.classList.remove('show');
+            startScreen.classList.add('hidden');
+            pauseBtn.textContent = '暂停';
+        }
+
+        function createParticles(x, y, count) {
+            for (let i = 0; i < count; i++) {
+                const color = colors.particle[Math.floor(Math.random() * colors.particle.length)];
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        function checkCollisions() {
+            for (let i = bacteria.length - 1; i >= 0; i--) {
+                const bacterium = bacteria[i];
+                if (!bacterium.alive) continue;
+
+                if (bacterium.checkCollisionWithToothbrush(toothbrush)) {
+                    bacterium.alive = false;
+                    score += 10;
+                    scoreElement.textContent = score;
+                    createParticles(bacterium.x, bacterium.y, 15);
+                }
+
+                for (let j = 0; j < teeth.length; j++) {
+                    const tooth = teeth[j];
+                    if (tooth.alive && bacterium.checkCollisionWithTooth(tooth)) {
+                        tooth.alive = false;
+                        tooth.shake();
+                        bacterium.alive = false;
+                        createParticles(tooth.x, tooth.y, 20);
+                    }
+                }
+            }
+
+            bacteria.forEach(b => {
+                if (b.alive && b.y < -50) {
+                    b.alive = false;
+                }
+            });
+        }
+
+        function checkGameOver() {
+            const aliveTeeth = teeth.filter(t => t.alive).length;
+            const aliveBacteria = bacteria.filter(b => b.alive).length;
+
+            if (aliveTeeth === 0) {
+                gameState = 'gameover';
+                overlayTitle.textContent = '游戏结束！';
+                finalScoreDisplay.textContent = `最终分数: ${score}`;
+                overlay.classList.add('show');
+            } else if (aliveBacteria === 0) {
+                gameState = 'gameover';
+                overlayTitle.textContent = '🎉 恭喜获胜！';
+                finalScoreDisplay.textContent = `最终分数: ${score} - 你消灭了所有细菌！`;
+                overlay.classList.add('show');
+            }
+        }
+
+        function drawBackground() {
+            const gradient = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+            gradient.addColorStop(0, '#e3f2fd');
+            gradient.addColorStop(0.5, '#f1f8e9');
+            gradient.addColorStop(1, '#fff9c4');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            drawBubble(50, 150, 20);
+            drawBubble(150, 250, 15);
+            drawBubble(700, 200, 18);
+            drawBubble(600, 350, 12);
+            drawBubble(250, 400, 14);
+            drawBubble(500, 450, 16);
+        }
+
+        function drawBubble(x, y, size) {
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.beginPath();
+            ctx.arc(x - size/3, y - size/3, size/4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function update() {
+            if (gameState !== 'playing') return;
+
+            teeth.forEach(tooth => tooth.update());
+            bacteria.forEach(bacterium => bacterium.update());
+            toothbrush.update();
+            
+            particles.forEach((particle, index) => {
+                particle.update();
+                if (particle.life <= 0) {
+                    particles.splice(index, 1);
+                }
+            });
+
+            checkCollisions();
+            checkGameOver();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            
+            drawBackground();
+            
+            teeth.forEach(tooth => tooth.draw());
+            bacteria.forEach(bacterium => bacterium.draw());
+            particles.forEach(particle => particle.draw());
+            
+            if (gameState === 'playing') {
+                toothbrush.draw();
+            }
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = (e.clientX - rect.left) * (CANVAS_WIDTH / rect.width);
+            mouseY = (e.clientY - rect.top) * (CANVAS_HEIGHT / rect.height);
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            mouseX = (touch.clientX - rect.left) * (CANVAS_WIDTH / rect.width);
+            mouseY = (touch.clientY - rect.top) * (CANVAS_HEIGHT / rect.height);
+        });
+
+        startBtn.addEventListener('click', () => {
+            initGame();
+        });
+
+        pauseBtn.addEventListener('click', () => {
+            if (gameState === 'playing') {
+                gameState = 'paused';
+                pauseBtn.textContent = '继续';
+            } else if (gameState === 'paused') {
+                gameState = 'playing';
+                pauseBtn.textContent = '暂停';
+            }
+        });
+
+        endBtn.addEventListener('click', () => {
+            gameState = 'gameover';
+            overlayTitle.textContent = '游戏结束';
+            finalScoreDisplay.textContent = `最终分数: ${score}`;
+            overlay.classList.add('show');
+        });
+
+        restartBtn.addEventListener('click', () => {
+            initGame();
+        });
+
+        gameLoop();
+    </script>
+</body>
+</html>
